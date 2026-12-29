@@ -35,6 +35,7 @@
       html[lang="en"] .ja, html[lang="ja"] .en { display: none; }
       @media (max-height: 720px) { #about h1, #about .what { display: none; } #about { font-size: 13px; padding: 4px 12px; } }
       @media (max-width: 980px) { #bar .hint { display: none; } }
+      @media (max-width: 560px) { #bar { gap: 4px; padding: 8px 4px; } #bar button, #bar .button { padding: 0 6px; font-size: 12px; } #speed { display: none; } }
     </style>
     <script>
       const pyxelStarted = () => Boolean(window.pyxelContext?.initialized);
@@ -86,8 +87,8 @@
       </p>
     </div>
     <div id="bar">
-      <span class="hint en">Type DOOM. Click the picture: the mouse turns and fires. WASD move, ← → turn, F fire, E open, Shift run, Esc menu</span>
-      <span class="hint ja">DOOM と打つ。画面をクリックすると、マウスで向きを変えて撃てる。移動：WASD、向き：← →、撃つ：F、開く：E、走る：Shift、メニュー：Esc</span>
+      <span class="hint en">Type DOOM, press Enter at the title. Click: the mouse turns and fires. WASD move, ← → turn, F fire, E open, Shift run, Esc menu</span>
+      <span class="hint ja">DOOM と打ち、タイトルで Enter。移動 WASD、向き ← → かマウス（クリックしてから）、撃つ F、開く E、走る Shift、メニュー Esc</span>
       <span id="speed"></span>
       <button type="button" id="typeit">DOOM ⏎</button>
       <button type="button" id="reset"></button>

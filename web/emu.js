@@ -88,9 +88,10 @@
     }, 150);
   });
 
-  // Sound: samples are booked with the browser a little ahead of time
+  // Sound: samples are booked with the browser a little ahead of time, by "cushion" seconds. It grows when pictures come unevenly, so that
+  // the sound does not break, and becomes smaller again, so that the sound does not lag behind the picture
   const sound = {
-    context: null, next: 0, gaps: 0, on: true,
+    context: null, next: 0, gaps: 0, on: true, cushion: 0.03,
     open() {
       try { this.context ??= new AudioContext({ sampleRate: RATE }); } catch { return; }
       this.context.resume();
@@ -98,9 +99,13 @@
     push(samples) {
       const c = this.context;
       if (!c || c.state !== "running" || !samples.length) return;
-      const now = Math.ceil((c.currentTime + 0.05) * RATE);
-      if (this.next < now) { this.next = now; this.gaps++; }
-      if (this.next > now + RATE * 0.25) return; // too far ahead: leave some out
+      const now = Math.ceil(c.currentTime * RATE), room = Math.ceil(this.cushion * RATE);
+      if (this.next < now + 128) { // it came too late: what is long past is not played any more
+        this.next = now + 512; this.gaps++;
+        this.cushion = Math.min(0.12, this.cushion * 1.4);
+        samples = samples.subarray(Math.max(0, samples.length - room));
+      } else this.cushion = Math.max(0.03, this.cushion * 0.9995);
+      if (this.next - now > room * 2 + samples.length) return; // too far ahead: leave some out
       const b = c.createBuffer(1, samples.length, RATE), d = b.getChannelData(0), s = c.createBufferSource();
       for (let i = 0; i < d.length; i++) d[i] = samples[i] * (0.6 / 32768);
       s.buffer = b;

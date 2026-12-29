@@ -73,6 +73,7 @@ pub struct Machine {
     pub speaker_gate: bool,
     pub speaker_freq: u32,
     pub time_ms: u64,
+    pub time_us: u64,
     pub pit0_hz_acc: u64,
     pub bios_tick: u32,
     pub ata: Ata,
@@ -124,7 +125,7 @@ impl Machine {
             kbd_queue: Default::default(), kbd_cmd: 0, kbd_out_full: false, kbd_out: 0,
             kbd_scan_set: 1, kbd_enabled: true, kbd_leds: 0, a20_via_kbd: false,
             cmos: [0; 128], cmos_idx: 0, dma_page: [0; 16], dma_regs: [0; 32],
-            speaker_gate: false, speaker_freq: 0, time_ms: 0, pit0_hz_acc: 0,
+            speaker_gate: false, speaker_freq: 0, time_ms: 0, time_us: 0, pit0_hz_acc: 0,
             bios_tick: 0, ata: Ata::default(), last_bios_service: 0,
             debug_log: Vec::new(), text_cursor: (0, 0), video_page: 0,
             key_buffer_head: 0, shifted_keys: 0, extended_shift: 0, mouse: [0; 2],
@@ -347,7 +348,8 @@ impl Machine {
 
     /// Advance timers by elapsed microseconds of guest time.
     pub fn tick(&mut self, micros: u64) {
-        self.time_ms += micros / 1000;
+        self.time_us += micros;
+        self.time_ms = self.time_us / 1000;
         // PIT input 1.193182 MHz
         let t = micros * 1_193_182 + self.pit_frac;
         self.pit_frac = t % 1_000_000;
@@ -363,6 +365,7 @@ impl Machine {
         let p = &mut self.pit[ch];
         if !p.counting { return; }
         let mode = p.mode;
+        if mode == 3 { ticks *= 2; } // the square wave counts down in steps of two, so that both halves together take the whole count
         while ticks > 0 {
             if p.count == 0 {
                 p.count = if p.reload == 0 { 0xFFFF } else { p.reload };

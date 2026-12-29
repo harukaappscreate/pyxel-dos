@@ -14,7 +14,7 @@ Nothing is prepared in advance, not even a snapshot: a PC with a 386, written fr
 ## Play
 
 1. Start it with a click. After a moment you see `C:\>`.
-2. Type `DOOM` and press Enter, or use the button *DOOM ⏎* below the screen. Loading takes some seconds.
+2. Type `DOOM` and press Enter, or use the button *DOOM ⏎* below the screen. Loading takes some seconds. The title stands still for about ten seconds, then the game plays by itself; press Enter for the menu.
 3. Play. `Esc` opens the menu, *Quit Game* leads back to DOS. `DIR`, `TYPE`, `VER` and the like work there, too.
 
 | Key | In the game |
@@ -52,7 +52,7 @@ The clock of the PC follows the clock on the wall, whatever the speed of your co
 
 ## What does not work
 
-- Floating point, other VGA modes than the two above (the 16-colour ones are only a sketch), CD-ROM, mouse, joystick
+- Floating point, other VGA modes than the two above (the 16-colour ones are only a sketch), CD-ROM, joystick, the wheel and the up and down of the mouse
 - The rhythm mode of the AdLib chip, recording with the Sound Blaster
 - Segment limits and LOCK prefixes are not checked as a real 386 does it
 - Other DOS programs were not tried

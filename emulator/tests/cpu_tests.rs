@@ -206,3 +206,15 @@ fn bt_and_bswap() {
     assert_eq!(m.cpu.r[0], 0x7856_3412);
     assert_eq!(m.cpu.eflags & 1, 0);
 }
+
+#[test]
+fn timer_interrupts_come_at_the_rate_that_was_set() {
+    for (control, name) in [(0x36u8, "square wave"), (0x34, "rate generator")] {
+        let mut m = Machine::new();
+        m.io_write(0x43, control);
+        for b in 11932u16.to_le_bytes() { m.io_write(0x40, b); } // 1193182 / 11932 = 100 in a second
+        let mut seen = 0;
+        for _ in 0..2000 { m.tick(500); if m.pic_m.irr & 1 != 0 { seen += 1; m.pic_m.irr &= !1; } }
+        assert!((99..=101).contains(&seen), "{name}: {seen} in a second");
+    }
+}
