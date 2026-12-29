@@ -5,7 +5,7 @@
   "use strict";
   const WIDTH = 640, HEIGHT = 400, RATE = 49716;
   const state = {
-    ready: false, status: "loading", mips: 0, changed: 0, // changed: counts up with every new set of colours
+    ready: false, status: "loading", mips: 0, changed: 0, game: false, // changed: counts up with every new set of colours. game: the 320x200 picture is on
     view: new Uint8Array(WIDTH * HEIGHT), colours: new Uint32Array(256),
     key() {}, reset() {}, dropWad() {},
   };
@@ -90,7 +90,8 @@
     if (!same) state.changed++;
   }
   function draw() {
-    if (ex.emu_video_mode() === 0x13) {
+    state.game = ex.emu_video_mode() === 0x13;
+    if (state.game) {
       ex.emu_framebuffer(fb);
       ex.emu_palette(pal);
       const m = memory();

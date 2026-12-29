@@ -19,11 +19,17 @@ Nothing is prepared in advance, not even a snapshot: a PC with a 386, written fr
 
 | Key | In the game |
 |---|---|
-| Cursor keys, or a gamepad | move and turn |
-| Ctrl, or button A | fire |
-| Space, or button B | open doors, press switches |
+| W A S D | move: forward, left, back, right |
+| ← → | turn |
+| ↑ ↓ | forward, back |
+| D-pad of a gamepad | move and turn |
+| F, a click on the picture, Ctrl, or button A | fire |
+| E, Space, or button B | open doors, press switches |
 | Shift | run |
 | 1 to 7 | choose a weapon |
+
+Use F or a click to fire while you move: on a Mac, Ctrl with an arrow key may switch desktops, and on Windows and Linux Ctrl with W closes the tab.
+The second meaning of W A S D, E and F is there only while a game is on the screen. For two seconds after a letter of the right half of the keyboard they are plain letters, so that the cheat words can be typed.
 
 `DOOM -warp 1 1` starts in the first level at once.
 

@@ -17,22 +17,30 @@ for name, code in dict(HOME=0x47, UP=0x48, PAGEUP=0x49, LEFT=0x4B, RIGHT=0x4D, E
 # A gamepad plays: move, fire, open, run, and Enter, Escape for the menu
 PAD = {"DPAD_UP": (0xE0, 0x48), "DPAD_DOWN": (0xE0, 0x50), "DPAD_LEFT": (0xE0, 0x4B), "DPAD_RIGHT": (0xE0, 0x4D), "A": (0x1D,), "B": (0x39,), "X": (0x1C,), "Y": (0x2A,), "START": (0x1C,), "BACK": (0x01,)}
 KEYS.update({getattr(pyxel, "GAMEPAD1_BUTTON_" + name): code for name, code in PAD.items()})
+# While a game is on the screen these do a second thing: W A S D move, F and the mouse button fire, E opens.
+# Ctrl with an arrow key belongs to the system on a Mac, and Ctrl with W closes the tab elsewhere
+GAME = {pyxel.KEY_W: (0xE0, 0x48), pyxel.KEY_S: (0xE0, 0x50), pyxel.KEY_A: (0x33,), pyxel.KEY_D: (0x34,), pyxel.KEY_F: (0x1D,), pyxel.KEY_E: (0x39,), pyxel.MOUSE_BUTTON_LEFT: (0x1D,)}
+WORDS = {getattr(pyxel, "KEY_" + c) for c in "YUIOPHJKLNM"}  # a letter of the right hand begins a word, and for two seconds letters are only letters
 
 
 class App:
     def __init__(self):
         pyxel.init(640, 400, title="pyxel-dos", fps=60, quit_key=pyxel.KEY_NONE)
-        self.held = set(); self.last = None; self.wait = 30; self.changed = -1; pyxel.run(self.update, self.draw)
+        self.keys = set(); self.moves = set(); self.word = 0; self.held = set(); self.last = None; self.wait = 30; self.changed = -1; pyxel.run(self.update, self.draw)
 
     def update(self):
         if not PC.ready:
             if PC.status == "loaded": PC.start()
             return
-        now = {k for k in KEYS if pyxel.btn(k)}
-        for k in now - self.held: self.send(KEYS[k], 0); self.last = k; self.wait = 31
-        for k in self.held - now: self.send(KEYS[k], 0x80)
+        keys = {k for k in {**KEYS, **GAME} if pyxel.btn(k)}; new = keys - self.keys; self.keys = keys
+        self.word = 120 if new & WORDS else max(0, self.word - 1)
+        if not self.word: self.moves |= new & GAME.keys()
+        self.moves = self.moves & keys if PC.game else set()
+        now = {KEYS[k] for k in keys if k in KEYS} | {GAME[k] for k in self.moves}
+        for c in now - self.held: self.send(c, 0); self.last = c; self.wait = 31
+        for c in self.held - now: self.send(c, 0x80)
         self.held = now; self.wait = 30 if self.last not in now else self.wait - 1
-        if self.last in now and not self.wait: self.wait = 3; self.send(KEYS[self.last], 0)             # a key that is held repeats
+        if self.last in now and not self.wait: self.wait = 3; self.send(self.last, 0)                   # a key that is held repeats
 
     def send(self, codes, up):
         for c in codes[:-1]: PC.key(c)
