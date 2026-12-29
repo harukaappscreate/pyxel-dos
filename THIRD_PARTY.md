@@ -9,7 +9,7 @@ No lawyer has seen this. This product uses DOS/32 Advanced DOS Extender technolo
 | What | From | License |
 |---|---|---|
 | MS-DOS 4.00: `IO.SYS`, `MSDOS.SYS`, `COMMAND.COM`, boot sector | [tgies/MS-DOS](https://github.com/tgies/MS-DOS), release 4.0-c860389, built from the source that [Microsoft](https://github.com/microsoft/MS-DOS) published. It is **not** an official binary of Microsoft: the makers of that build corrected damaged characters and paths in the source | MIT, Copyright (c) Microsoft Corporation: [licenses/MS-DOS-MIT.txt](licenses/MS-DOS-MIT.txt) |
-| [FastDoom](https://github.com/viti95/FastDoom) 1.3.0 by Victor Nieto (viti95) and contributors, from the DOOM source released by id Software: `FDOOM13H.EXE`, `FREEDM1.TCF`, `FONTH.WAD`, `DATA` | release 1.3.0 | GPL-2.0: [licenses/FASTDOOM-GPL-2.0.txt](licenses/FASTDOOM-GPL-2.0.txt). The source of this version is in [source/FastDoom-1.3.0.tar.gz](source) |
+| [FastDoom](https://github.com/viti95/FastDoom) 1.3.0 by Victor Nieto (viti95) and contributors, from the DOOM source released by id Software: `FDOOM13H.EXE`, `FREEDM1.TCF`, `FONTH.WAD`, `DATA`, `TEXT`, `LEVELS` | release 1.3.0 | GPL-2.0: [licenses/FASTDOOM-GPL-2.0.txt](licenses/FASTDOOM-GPL-2.0.txt). The source of this version is in [source/FastDoom-1.3.0.tar.gz](source) |
 | DOS/32 Advanced DOS Extender by Narech K., a part of `FDOOM13H.EXE` | the same release | [licenses/DOS32A-LICENSE.txt](licenses/DOS32A-LICENSE.txt) |
 | [Freedoom](https://freedoom.github.io/) Phase 1 0.13.0 by the contributors to the Freedoom project: `freedoom1.wad`, here called `FREEDM1.WAD` | release 0.13.0 | BSD-3-Clause: [licenses/FREEDOOM-COPYING.txt](licenses/FREEDOOM-COPYING.txt), names: [licenses/FREEDOOM-CREDITS.txt](licenses/FREEDOOM-CREDITS.txt) |
 

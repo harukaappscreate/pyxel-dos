@@ -34,7 +34,7 @@ The second meaning of W A S D, E and F is there only while a game is on the scre
 
 `DOOM -warp 1 1` starts in the first level at once.
 
-**Your own WAD:** drop it on the page, or use *Your WAD*. It takes the place of the levels of Freedoom until you close the page. It has to be an IWAD of up to 29 MB. It stays in your browser; the page has no part that sends it anywhere.
+**Your own WAD:** drop it on the page, or use *Your WAD*. It takes the place of the levels of Freedoom until you close the page. It has to be an IWAD of up to 29 MB: of the form of DOOM, with levels like E1M1, or of DOOM II, with levels like MAP01. The PC starts again; type `DOOM`. If the game does not know the size of your WAD, it asks whether to go on: press `Y`. Add-ons (PWAD) do not work. It stays in your browser; the page has no part that sends it anywhere.
 What a program writes to the disk, saved games too, is forgotten when you close the page.
 
 ## How it works

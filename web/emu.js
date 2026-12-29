@@ -10,7 +10,7 @@
     key() {}, reset() {}, dropWad() {},
   };
   window.pyxelDos = state;
-  let ex = null, disk = null, font = null, fb = 0, pal = 0, text = 0, snd = 0;
+  let ex = null, disk = null, first = null, font = null, fb = 0, pal = 0, text = 0, snd = 0;
   const memory = () => new Uint8Array(ex.memory.buffer);
 
   function loadDisk() {
@@ -21,34 +21,43 @@
     ex.emu_free(p, disk.length);
   }
 
-  // Puts the bytes of a WAD in the place of FREEDM1.WAD on the FAT16 disk. It has to fit into the clusters that file had
-  function putWad(disk, wad) {
+  // The game knows by the name of the file which kind of WAD it has. The names for Freedoom go with a WAD of any size, the others with their own
+  function nameFor(wad) {
+    const v = new DataView(wad.buffer, wad.byteOffset, wad.byteLength), count = v.getUint32(4, true), at = v.getUint32(8, true), lumps = new Set();
+    if (at + count * 16 > wad.length) return null;
+    for (let i = at; i < at + count * 16; i += 16) lumps.add(String.fromCharCode(...wad.subarray(i + 8, i + 16)).split("\0")[0].toUpperCase());
+    if (lumps.has("MAP01")) return { 14604584: "DOOM2", 17420824: "PLUTONIA", 18240172: "PLUTONIA", 18195736: "TNT", 18654796: "TNT" }[wad.length] ?? "FREEDM2";
+    if (lumps.has("E4M1")) return wad.length === 12408292 ? "DOOMU" : "FREEDM1";
+    return lumps.has("E2M1") ? "DOOM" : lumps.has("E1M1") ? "DOOM1" : null;
+  }
+
+  // Puts the bytes of a WAD in the place of FREEDM1.WAD on the FAT16 disk. It has to fit into the clusters that file had.
+  // FREEDM1.TCF, a table for see-through colours that is the same for all of them, gets the same new name
+  function putWad(disk, wad, name) {
     const v = new DataView(disk.buffer, disk.byteOffset, disk.byteLength), part = v.getUint32(0x1be + 8, true) * 512;
     const sector = v.getUint16(part + 11, true), cluster = v.getUint8(part + 13) * sector, fats = v.getUint8(part + 16);
     const entries = v.getUint16(part + 17, true), fatSize = v.getUint16(part + 22, true) * sector, fat = part + v.getUint16(part + 14, true) * sector;
     const root = fat + fats * fatSize, data = root + entries * 32;
-    for (let e = root; e < data; e += 32) {
-      if (String.fromCharCode(...disk.subarray(e, e + 11)) !== "FREEDM1 WAD") continue;
-      const chain = [];
-      for (let c = v.getUint16(e + 26, true); c >= 2 && c < 0xfff8; c = v.getUint16(fat + c * 2, true)) chain.push(c);
-      const need = Math.ceil(wad.length / cluster);
-      if (need > chain.length) return false;
-      chain.forEach((c, i) => {
-        if (i < need) disk.set(wad.subarray(i * cluster, (i + 1) * cluster), data + (c - 2) * cluster);
-        for (let f = 0; f < fats; f++) v.setUint16(fat + f * fatSize + c * 2, i < need - 1 ? chain[i + 1] : i === need - 1 ? 0xffff : 0, true);
-      });
-      v.setUint32(e + 28, wad.length, true);
-      return true;
-    }
-    return false;
+    const find = (what) => { for (let e = root; e < data; e += 32) if (String.fromCharCode(...disk.subarray(e, e + 11)) === what) return e; };
+    const entry = find("FREEDM1 WAD"), table = find("FREEDM1 TCF"), chain = [];
+    for (let c = v.getUint16(entry + 26, true); c >= 2 && c < 0xfff8; c = v.getUint16(fat + c * 2, true)) chain.push(c);
+    const need = Math.ceil(wad.length / cluster);
+    if (need > chain.length) return false;
+    chain.forEach((c, i) => {
+      if (i < need) disk.set(wad.subarray(i * cluster, (i + 1) * cluster), data + (c - 2) * cluster);
+      for (let f = 0; f < fats; f++) v.setUint16(fat + f * fatSize + c * 2, i < need - 1 ? chain[i + 1] : i === need - 1 ? 0xffff : 0, true);
+    });
+    v.setUint32(entry + 28, wad.length, true);
+    for (const e of [entry, table]) for (let i = 0; i < 8; i++) disk[e + i] = name.padEnd(8).charCodeAt(i);
+    return true;
   }
 
   state.dropWad = (buffer, name) => {
     if (!state.ready) return "wait";
-    const wad = new Uint8Array(buffer), kind = String.fromCharCode(...wad.subarray(0, 4));
-    if (kind !== "IWAD") return "kind";
-    const copy = disk.slice();
-    if (!putWad(copy, wad)) return "size";
+    const wad = new Uint8Array(buffer), kind = String.fromCharCode(...wad.subarray(0, 4)), title = kind === "IWAD" && wad.length > 12 ? nameFor(wad) : null;
+    if (!title) return "kind";
+    const copy = first.slice(); // always from the disk as it came: a small WAD leaves no place for a larger one
+    if (!putWad(copy, wad, title)) return "size";
     disk = copy;
     loadDisk();
     state.status = name;
@@ -161,7 +170,7 @@
     const [wasm, image, letters] = await Promise.all([get("emu.wasm").then((r) => r.arrayBuffer()),
       get("disk.img.gz").then((r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), get("font.bin").then((r) => r.arrayBuffer())]);
     ex = (await WebAssembly.instantiate(wasm, {})).instance.exports;
-    disk = new Uint8Array(image);
+    first = disk = new Uint8Array(image);
     font = new Uint8Array(letters);
     fb = ex.emu_alloc(64000); pal = ex.emu_alloc(768); text = ex.emu_alloc(4000); snd = ex.emu_alloc(RATE * 2);
     state.start = () => { if (state.ready) return; loadDisk(); state.ready = true; state.status = "FREEDM1.WAD"; requestAnimationFrame(frame); };

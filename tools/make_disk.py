@@ -234,9 +234,13 @@ def main(out_path):
         fat.add_file('FONTH', 'WAD', z.read('FONTH.WAD'))
         data_files = [('PCSPK', 'BIN', z.read('DATA/PCSPK.BIN')),
                       ('ADLIBFX', 'BIN', z.read('DATA/ADLIBFX.BIN'))]
+        texts = [('PROG', 'TXT', z.read('TEXT/PROG.TXT'))]          # what the game says, its questions too
+        levels = [(n[7:-4].upper(), 'TXT', z.read(n)) for n in sorted(z.namelist()) if n.startswith('LEVELS/') and n.endswith('.txt')]
     with zipfile.ZipFile(package('freedoom-0.13.0.zip')) as z:
         fat.add_file('FREEDM1', 'WAD', z.read('freedoom-0.13.0/freedoom1.wad'))
     fat.add_dir('DATA', data_files)
+    fat.add_dir('TEXT', texts)
+    fat.add_dir('LEVELS', levels)
     fat.finish()
 
     with open(out_path, 'wb') as f:
