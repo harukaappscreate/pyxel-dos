@@ -31,7 +31,8 @@ Checked on 2026-12-29 on Linux: with programs of the emulator itself, in Node.js
 
 ## Not checked
 
-- An ordinary computer: on one of them DOOM was played by hand before drive D: was added, nothing was measured. Other browsers, phones, a gamepad.
+- A ZIP on an ordinary computer. On one of them DOOM was played by hand, also in the version with drive D:, and it ran; nothing was measured
+- Other browsers, phones, a gamepad
 - A real PC. Nothing here was compared with one, except by the recorded tests
 - The data of the original DOOM other than the shareware version, DOOM II among them
 - 845,259 of the recorded tests were left out: exceptions by segment limits and LOCK prefixes, which this emulator does not look at, and places in memory that are not plain memory in a PC
