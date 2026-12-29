@@ -1,0 +1,28 @@
+# What was checked, and what was not
+
+Checked on 2026-12-29 on Linux: with programs of the emulator itself, in Node.js, and in Chrome, where pictures are drawn without a graphics chip and two slow processor cores do everything.
+
+## Checked
+
+| What | How | Result |
+|---|---|---|
+| The page | Chrome for Linux: start by a click, `DOOM` typed with real key presses, the title, the demos of the game, a WAD chosen on the page | works. The 386 does 16 to 22 million instructions in a second there, and the counter of the game shows 29 pictures in a second. The first version of the page stopped with an error when the game changed the screen, and again at the first sound; both are corrected |
+| DOS | starts from the disk to `C:\>`; `DIR`; back to DOS with *Quit Game* | works |
+| The game | new game by the menu, walking, turning, shooting, switches of weapons in the demos | works |
+| Instructions of the 386 | [SingleStepTests/80386](https://github.com/SingleStepTests/80386), recorded from a real 386 in real mode, with 16-bit and 32-bit operands and addresses (`emulator/src/bin/sst.rs`) | 913,441 tests, 822 with a difference. 313 of them are IN and INS, which read the devices of this PC, 493 only have 0 instead of 10000h as the next address behind the end of a segment, and 16 are rare cases of IDIV, AAM 0, REP MOVS, REP STOS and CALL. The tests found mistakes in DAA, DAS, AAA, AAS, BT, BTS, BTR, BTC, SHLD, SHRD, POP, ENTER, LEAVE and IRET, which are corrected |
+| Protected mode, paging | `emulator/tests/cpu_tests.rs`, and the game itself, which runs in protected mode | 10 tests passed |
+| Making the emulator faster | 500 million instructions before and after: all of the memory and the registers compared every 25 million (`emulator/src/bin/bench.rs`) | the same; about 2.5 times as fast |
+| Loading | clusters of 8 KB on the disk instead of 2 KB, as MS-DOS walks along the clusters of a file | from typing DOOM to the title: about 110 million instructions instead of 420 million |
+| AdLib | 37 notes against [ymfm](https://github.com/aaronsgiles/ymfm) (`tests/opl.py`) | the loudness in time differs by 0.43 dB at most, on average over a note |
+| Sound Blaster | the sound of the pistol of Freedoom searched for in what comes out | found |
+| What is on the disk | the disk of the first version made again from the three packages, with their SHA-256 sums | the same in every byte. After that the size of the clusters and the settings for the sound were changed |
+| The emulator of the page | `node tests/wasm_test.mjs` | DOS, the game, a picture and sound |
+
+## Not checked
+
+- A computer other than the one above, other browsers, phones, a gamepad. How fast it is on an ordinary computer was not measured
+- A real PC. Nothing here was compared with one, except by the recorded tests
+- The data of the original DOOM. The way for a WAD of your own was tried with Freedoom 0.12.1
+- 845,259 of the recorded tests were left out: exceptions by segment limits and LOCK prefixes, which this emulator does not look at, and places in memory that are not plain memory in a PC
+- Saved games, playing for a long time, playing over a network
+- Other DOS programs

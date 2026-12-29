@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pyxel-dos (unofficial): MS-DOS and Freedoom inside Pyxel</title>
+    <meta name="description" content="A PC with a 386 written from scratch starts MS-DOS 4.00 inside a Pyxel app in the browser. Type DOOM, and FastDoom with the free levels of Freedoom begins, with AdLib music and Sound Blaster effects. An unofficial hobby project." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="pyxel-dos (unofficial)" />
+    <meta property="og:description" content="MS-DOS 4.00 starts inside a Pyxel app in the browser. Type DOOM, and Freedoom begins. Unofficial." />
+    <meta property="og:url" content="https://harukaappscreate.github.io/pyxel-dos/" />
+    <meta property="og:image" content="https://harukaappscreate.github.io/pyxel-dos/images/card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #202224; overflow: hidden; color: #c2c2c2; font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      #pyxel-screen { height: calc(100% - 52px) !important; }
+      a { color: #a9c1ff; }
+      button, .button {
+        display: inline-block; box-sizing: border-box; min-height: 36px; padding: 4px 14px; font: inherit; color: #fff;
+        background: #2b335f; border: 1px solid #7696de; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      }
+      a:focus-visible, button:focus-visible, input:focus-visible + .button { outline: 3px solid #a9c1ff; outline-offset: 2px; }
+      /* Only until it starts, over the lower part of the screen */
+      #about { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 1; box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 10px 16px; text-align: center; }
+      #about h1 { margin: 0; font-size: 20px; color: #fff; }
+      #about p { margin: 6px 0 0; }
+      #status { color: #fff; min-height: 1.6em; }
+      #status.trouble { color: #ffb0bc; }
+      #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: center; }
+      #speed { min-width: 60px; }
+      #bar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      #pyxel-error-overlay { max-height: 45%; overflow: auto; }
+      #over { display: none; position: fixed; inset: 0; z-index: 2; border: 6px dashed #a9c1ff; box-sizing: border-box; background: rgb(32 34 36 / .6); color: #fff; font-size: 24px; align-items: center; justify-content: center; pointer-events: none; }
+      #over.on { display: flex; }
+      html[lang="en"] .ja, html[lang="ja"] .en { display: none; }
+      @media (max-height: 720px) { #about h1, #about .what { display: none; } #about { font-size: 13px; padding: 4px 12px; } }
+      @media (max-width: 980px) { #bar .hint { display: none; } }
+    </style>
+    <script>
+      const pyxelStarted = () => Boolean(window.pyxelContext?.initialized);
+      window.pyxelMissing = location.protocol === "file:" ? "file" : null;
+      // A WAD of your own: web/emu.js puts it on the disk in memory. It is not sent anywhere
+      async function take(files) {
+        const file = files[0];
+        if (file) window.pyxelDosTold = { ok: "wadOk", kind: "wadKind", size: "wadSize", wait: "wadWait" }[window.pyxelDos.dropWad(await file.arrayBuffer(), file.name)];
+      }
+      let inside = 0;
+      const over = (on) => document.getElementById("over")?.classList.toggle("on", on);
+      for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
+        window.addEventListener(type, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (type === "dragenter") inside++;
+          if (type === "dragleave") inside--;
+          if (type === "dragover") e.dataTransfer.dropEffect = "copy";
+          if (type === "drop") { inside = 0; take(e.dataTransfer.files); }
+          over(inside > 0);
+        }, true);
+      }
+      window.addEventListener("unhandledrejection", () => { if (!pyxelStarted()) window.pyxelMissing ??= "net"; });
+    </script>
+    <script src="web/emu.js"></script>
+    <script src="https://kitao.dev/pyxel/3.0.8/pyxel.js" onerror="window.pyxelMissing ??= 'net'"></script>
+  </head>
+  <body>
+    <div id="pyxel-screen"></div>
+    <pyxel-run root="web" name="main.py" gamepad="enabled"></pyxel-run>
+    <div id="about">
+      <h1>pyxel-dos</h1>
+      <p id="status" role="status"></p>
+      <p class="what en">
+        MS-DOS 4.00 starts on a PC with a 386, written from scratch, and its screen and keys are a Pyxel app.
+        When you see <strong>C:\&gt;</strong>, type <strong>DOOM</strong> and press Enter: FastDoom begins with the free levels of Freedoom. Sound comes with the start.
+      </p>
+      <p class="what ja">
+        ゼロから書いた 386 のパソコンで MS-DOS 4.00 が起動し、画面とキーは Pyxel のアプリです。
+        <strong>C:\&gt;</strong> が出たら、<strong>DOOM</strong> と打って Enter を押してください。FastDoom で、フリーのゲーム Freedoom が始まります。音が出ます。
+      </p>
+      <p class="en">
+        <strong>Unofficial hobby project</strong>, not connected with or endorsed by Microsoft, id Software, FastDoom, Freedoom or Pyxel. No warranty.
+        <a href="https://github.com/harukaappscreate/pyxel-dos">Program, licenses and notes on GitHub</a>
+      </p>
+      <p class="ja">
+        <strong>個人の非公式な作品</strong>です。Microsoft、id Software、FastDoom、Freedoom、Pyxel とは関係がなく、承認も受けていません。無保証です。
+        <a href="https://github.com/harukaappscreate/pyxel-dos">プログラム・ライセンス・説明（GitHub）</a>
+      </p>
+    </div>
+    <div id="bar">
+      <span class="hint en">Type DOOM. Move: arrows, fire: Ctrl, open: Space, run: Shift, menu: Esc</span>
+      <span class="hint ja">DOOM と打つ。移動：矢印、撃つ：Ctrl、開く：スペース、走る：Shift、メニュー：Esc</span>
+      <span id="speed"></span>
+      <button type="button" id="typeit">DOOM ⏎</button>
+      <button type="button" id="reset"></button>
+      <button type="button" id="quiet"></button>
+      <input type="file" id="file" accept=".wad,.WAD" />
+      <label for="file" class="button"><span class="en">Your WAD</span><span class="ja">自分の WAD</span></label>
+      <button type="button" id="language" lang="ja">日本語</button>
+    </div>
+    <div id="over"><span class="en">Drop your own WAD here. It stays on this device.</span><span class="ja">自分の WAD をここにドロップ。この端末の外へは送りません。</span></div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const TEXT = {
+        en: {
+          other: "日本語", reset: "Reset", quiet: "Sound off", loud: "Sound on",
+          wadOk: "Your WAD is on the disk. Type DOOM.", wadKind: "This is not an IWAD.", wadSize: "This WAD is larger than the place on the disk (29 MB).", wadWait: "Start it first.", loading: "Loading…", slow: "Still loading. This takes a while on a slow connection.",
+          ready: "Ready. Click to start.", tap: "Ready. Tap to start.",
+          net: "Something could not be loaded. Check the connection and reload the page.",
+          file: "Open this page through a web server, not as a file: python -m http.server",
+        },
+        ja: {
+          other: "English", reset: "リセット", quiet: "音を消す", loud: "音を出す",
+          wadOk: "WAD をディスクに入れました。DOOM と打ってください。", wadKind: "IWAD ではありません。", wadSize: "ディスクの場所（29 MB）に入りません。", wadWait: "先に始めてください。", loading: "読み込んでいます…", slow: "まだ読み込んでいます。通信が遅いと、しばらくかかります。",
+          ready: "準備ができました。クリックで始まります。", tap: "準備ができました。画面をさわると始まります。",
+          net: "読み込めない物がありました。通信を確かめて、ページを開き直してください。",
+          file: "ファイルとして開くと動きません。python -m http.server のような、ウェブサーバーから開いてください。",
+        },
+      };
+      const opened = Date.now();
+      function show() {
+        const t = TEXT[document.documentElement.lang];
+        if ($("pyxel-error-overlay") && !pyxelStarted()) window.pyxelMissing ??= "net";
+        const state = window.pyxelContext?.resolveInput && window.pyxelDos.status === "loaded" ? (matchMedia("(pointer: coarse)").matches ? "tap" : "ready")
+          : window.pyxelMissing ?? (window.pyxelDos.status === "error" ? "net" : null) ?? (Date.now() - opened > 40_000 ? "slow" : "loading");
+        if ($("status") && $("status").textContent !== t[state]) $("status").textContent = t[state];
+        $("status")?.classList.toggle("trouble", ["net", "file"].includes(state));
+      }
+      function setLanguage(language) {
+        document.documentElement.lang = language;
+        $("language").textContent = TEXT[language].other;
+        $("language").lang = language === "en" ? "ja" : "en";
+        $("reset").textContent = TEXT[language].reset;
+        $("quiet").textContent = TEXT[language][window.pyxelDos.sound.on ? "quiet" : "loud"];
+        show();
+      }
+      let kept = null;
+      try { kept = localStorage.getItem("pyxel-dos-language"); } catch { /* Then the page starts in English */ }
+      setLanguage(kept === "ja" ? "ja" : "en");
+      $("language").addEventListener("click", () => {
+        setLanguage(document.documentElement.lang === "en" ? "ja" : "en");
+        $("language").blur();
+        try { localStorage.setItem("pyxel-dos-language", document.documentElement.lang); } catch { /* A private window may forget it */ }
+      });
+      $("reset").addEventListener("click", () => { window.pyxelDos.reset(); $("reset").blur(); });
+      $("quiet").addEventListener("click", () => { window.pyxelDos.sound.on = !window.pyxelDos.sound.on; setLanguage(document.documentElement.lang); $("quiet").blur(); });
+      // Types the word for those without a keyboard: make and break codes of D O O M Enter
+      $("typeit").addEventListener("click", async () => {
+        $("typeit").blur();
+        for (const code of [0x20, 0x18, 0x18, 0x32, 0x1c]) for (const c of [code, code | 0x80]) { window.pyxelDos.key(c); await new Promise((r) => setTimeout(r, 60)); }
+      });
+      setInterval(() => {
+        const d = window.pyxelDos, told = window.pyxelDosTold && TEXT[document.documentElement.lang][window.pyxelDosTold];
+        $("speed").textContent = told || (d.mips ? d.mips.toFixed(0) + " MIPS" : "");
+        if (told) setTimeout(() => { window.pyxelDosTold = null; }, 6000);
+      }, 1000);
+      $("file").addEventListener("change", (e) => { take([...e.target.files]); e.target.value = ""; e.target.blur(); });
+      // A press on the links and buttons must not start Pyxel
+      for (const id of ["about", "bar"]) for (const type of ["click", "touchstart"]) {
+        $(id).addEventListener(type, (e) => { if (e.target.closest("a, button, label, input")) e.stopPropagation(); });
+      }
+      const waiting = setInterval(() => {
+        show();
+        if (!pyxelStarted()) return;
+        $("about").remove();
+        clearInterval(waiting);
+      }, 100);
+    </script>
+  </body>
+</html>
