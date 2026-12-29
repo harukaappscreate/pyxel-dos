@@ -86,6 +86,11 @@ pub extern "C" fn emu_run_timed(max_instr: u32, elapsed_us: u32) -> u32 {
 pub extern "C" fn emu_key(scancode: u8) {
     with(|m| m.push_scancode(scancode));
 }
+/// The mouse moved: steps to the right and down.
+#[no_mangle]
+pub extern "C" fn emu_mouse(right: i32, down: i32) {
+    with(|m| m.mouse = [m.mouse[0].saturating_add(right), m.mouse[1].saturating_add(down)]);
+}
 #[no_mangle]
 pub extern "C" fn emu_video_mode() -> u8 {
     with(|m| m.ram[0x449])

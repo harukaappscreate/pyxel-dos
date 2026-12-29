@@ -83,6 +83,7 @@ pub struct Machine {
     pub key_buffer_head: u16, // BIOS data area managed in RAM directly
     pub shifted_keys: u8,
     pub extended_shift: u8,
+    pub mouse: [i32; 2], // how far the mouse has moved since a program last asked, right and down
     pub reboot_requested: bool,
     pub disk_dirty: bool,
     pub user_wad: Option<Vec<u8>>,
@@ -126,7 +127,7 @@ impl Machine {
             speaker_gate: false, speaker_freq: 0, time_ms: 0, pit0_hz_acc: 0,
             bios_tick: 0, ata: Ata::default(), last_bios_service: 0,
             debug_log: Vec::new(), text_cursor: (0, 0), video_page: 0,
-            key_buffer_head: 0, shifted_keys: 0, extended_shift: 0,
+            key_buffer_head: 0, shifted_keys: 0, extended_shift: 0, mouse: [0; 2],
             reboot_requested: false, disk_dirty: false, user_wad: None, sound: crate::sound::Sound::new(), pit_frac: 0, code_tag: 0, code_base: 0, tlb: [(u32::MAX, 0, 0); 256],
         };
         m.pit[0].gate = true; m.pit[1].gate = true; m.pit[2].gate = false;

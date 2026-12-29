@@ -17,12 +17,13 @@ const t0 = performance.now();
 run(12);
 assert(lines().some((l) => l === "C:\\>"), "the prompt of DOS");
 for (const c of [0x20, 0x18, 0x18, 0x32, 0x1c]) { ex.emu_key(c); run(0.5); ex.emu_key(c | 0x80); run(0.5); }
-let waited = 0;
-while (ex.emu_video_mode() !== 0x13 && waited++ < 60) run(5);
+let waited = 0, mouse = false;
+while (ex.emu_video_mode() !== 0x13 && waited++ < 600) { run(0.5); mouse ||= lines().some((l) => l === "Mouse: detected"); }
 assert.equal(ex.emu_video_mode(), 0x13, "the game changes to 320 x 200");
 run(60);
 ex.emu_framebuffer(fb);
 const colours = new Set(memory().subarray(fb, fb + 64000));
+assert(mouse, "the game finds the mouse");
 assert(colours.size > 60, "a picture");
 assert(loudest > 300, "sound");
 console.log(`ok: ${(done / 1e6).toFixed(0)} million instructions, ${(done / 1000 / (performance.now() - t0)).toFixed(1)} million in a second, ${colours.size} colours, loudest sample ${loudest}`);

@@ -55,7 +55,29 @@
     return "ok";
   };
   state.reset = () => { if (state.ready) loadDisk(); };
-  state.key = (code) => { if (ex) ex.emu_key(code & 0xff); };
+  let escape = -1e9; // when Esc was last sent
+  state.key = (code) => { if (ex) ex.emu_key(code & 0xff); if (code === 1) escape = performance.now(); };
+
+  // A click on the picture of a game takes the mouse, and Esc gives it back. Some browsers keep that Esc for themselves, so it is sent from here
+  const STEPS = 2.6; // steps of the mouse of the PC for one dot on the page: about 0.11 degrees in the game
+  let rest = [0, 0];
+  window.addEventListener("click", (e) => {
+    if (state.game && e.target instanceof HTMLCanvasElement && e.pointerType !== "touch" && !document.pointerLockElement) e.target.requestPointerLock?.()?.catch?.(() => {});
+  }, true);
+  document.addEventListener("mousemove", (e) => {
+    if (!state.game || !document.pointerLockElement) return;
+    rest = [rest[0] + e.movementX * STEPS, rest[1] + e.movementY * STEPS];
+    const whole = rest.map(Math.trunc);
+    rest = rest.map((v, i) => v - whole[i]);
+    ex.emu_mouse(...whole);
+  }, true);
+  document.addEventListener("pointerlockchange", () => {
+    if (!document.pointerLockElement) setTimeout(() => {
+      if (!state.game || !document.hasFocus() || performance.now() - escape < 500) return;
+      state.key(0x01);
+      setTimeout(() => state.key(0x81), 60);
+    }, 150);
+  });
 
   // Sound: samples are booked with the browser a little ahead of time
   const sound = {
@@ -91,6 +113,7 @@
   }
   function draw() {
     state.game = ex.emu_video_mode() === 0x13;
+    if (!state.game && document.pointerLockElement) document.exitPointerLock();
     if (state.game) {
       ex.emu_framebuffer(fb);
       ex.emu_palette(pal);

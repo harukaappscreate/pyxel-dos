@@ -20,10 +20,11 @@ Nothing is prepared in advance, not even a snapshot: a PC with a 386, written fr
 | Key | In the game |
 |---|---|
 | W A S D | move: forward, left, back, right |
+| Mouse, after a click on the picture | turn; the button fires. `Esc` gives the mouse back and opens the menu |
 | ← → | turn |
 | ↑ ↓ | forward, back |
 | D-pad of a gamepad | move and turn |
-| F, a click on the picture, Ctrl, or button A | fire |
+| F, the mouse button, Ctrl, or button A | fire |
 | E, Space, or button B | open doors, press switches |
 | Shift | run |
 | 1 to 7 | choose a weapon |

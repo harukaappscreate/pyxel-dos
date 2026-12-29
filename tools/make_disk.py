@@ -218,12 +218,15 @@ def main(out_path):
     fat.add_file('CONFIG', 'SYS',
                  b'FILES=30\r\nBUFFERS=20\r\nSHELL=C:\\COMMAND.COM /P /E:512\r\n')
     fat.add_file('AUTOEXEC', 'BAT',
-                 b'@ECHO OFF\r\nCLS\r\nPROMPT $P$G\r\nSET BLASTER=A220 I7 D1 T3\r\nECHO MS-DOS 4.00 - type DOOM and press Enter\r\n')
+                 b'@ECHO OFF\r\nCLS\r\nMOUSE\r\nPROMPT $P$G\r\nSET BLASTER=A220 I7 D1 T3\r\nECHO MS-DOS 4.00 - type DOOM and press Enter\r\n')
     fat.add_file('DOOM', 'BAT', b'@ECHO OFF\r\nFDOOM13H %1 %2 %3 %4 %5\r\n')
+    # DOS clears interrupt 33h when it starts. This puts it back to the mouse in the ROM of the emulator (int33 in bios.rs):
+    # PUSH F000h / POP DS / MOV DX,1330h / MOV AX,2533h / INT 21h / RET
+    fat.add_file('MOUSE', 'COM', bytes.fromhex('6800F0 1F BA3013 B83325 CD21 C3'))
     # FastDoom config: sound effects by the Sound Blaster (3), music by the AdLib (2), FPS counter on
     fat.add_file('FDOOM', 'CFG',
                  b'snd_sfxdevice\t\t3\r\nsnd_musicdevice\t\t2\r\nsnd_channels\t\t8\r\n'
-                 b'use_mouse\t\t0\r\nshowfps\t\t1\r\n')
+                 b'use_mouse\t\t1\r\nshowfps\t\t1\r\n')
 
     with zipfile.ZipFile(package('FastDoom_1.3.0.zip')) as z:
         fat.add_file('FDOOM13H', 'EXE', z.read('FDOOM13H.EXE'))

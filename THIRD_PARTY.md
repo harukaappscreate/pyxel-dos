@@ -4,7 +4,7 @@ No lawyer has seen this. This product uses DOS/32 Advanced DOS Extender technolo
 
 ## On the disk (`web/disk.img.gz`)
 
-`tools/make_disk.py` puts it together from three packages and checks their SHA-256 sums. The files are not changed. The boot sector is the one of the MS-DOS floppy with the numbers of this disk.
+`tools/make_disk.py` puts it together from three packages and checks their SHA-256 sums. The files are not changed. The boot sector is the one of the MS-DOS floppy with the numbers of this disk. `MOUSE.COM`, `CONFIG.SYS` and the batch files were written for this project.
 
 | What | From | License |
 |---|---|---|

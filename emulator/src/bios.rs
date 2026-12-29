@@ -234,8 +234,27 @@ fn service(m: &mut Machine, vec: u8) -> Res<bool> {
         }
         0x1A => { int1a(m); Ok(true) }
         0x1C => Ok(true), // user timer tick
+        0x33 => { int33(m); Ok(true) }
         _ => Ok(true),
     }
+}
+
+// ---------------- mouse ----------------
+// MOUSE.COM on the disk points interrupt 33h here. The part of a mouse driver that a game needs: is there one, and how far has it moved. The page sends its button as a key
+fn int33(m: &mut Machine) {
+    let moved;
+    let answers: &[(usize, u32)] = match m.cpu.r[0] & 0xFFFF {
+        0x00 | 0x21 => { m.mouse = [0; 2]; &[(0, 0xFFFF), (3, 2)] } // there is a mouse with two buttons
+        0x03 => &[(3, 0), (1, 320), (2, 100)],                      // no button is down, the pointer rests in the middle
+        0x0B => {
+            let step = m.mouse.map(|v| v.clamp(-0x8000, 0x7FFF));
+            m.mouse = [m.mouse[0] - step[0], m.mouse[1] - step[1]];
+            moved = [(1, step[0] as u32), (2, step[1] as u32)];
+            &moved
+        }
+        _ => &[],
+    };
+    for &(r, v) in answers { m.cpu.r[r] = (m.cpu.r[r] & 0xFFFF_0000) | (v & 0xFFFF); }
 }
 
 // ---------------- keyboard ----------------
