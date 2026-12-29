@@ -4,7 +4,7 @@ No lawyer has seen this. This product uses DOS/32 Advanced DOS Extender technolo
 
 ## On the disk (`web/disk.img.gz`)
 
-`tools/make_disk.py` puts it together from three packages and checks their SHA-256 sums. The files are not changed. The boot sector is the one of the MS-DOS floppy with the numbers of this disk. `MOUSE.COM`, `CONFIG.SYS` and the batch files were written for this project.
+`tools/make_disk.py` puts it together from three packages and checks their SHA-256 sums. The files are not changed. The boot sector is the one of the MS-DOS floppy with the numbers of this disk. `MOUSE.COM`, `KEYS.COM`, `CONFIG.SYS` and the batch files were written for this project.
 
 | What | From | License |
 |---|---|---|
@@ -17,7 +17,7 @@ No lawyer has seen this. This product uses DOS/32 Advanced DOS Extender technolo
 
 | What | Where | License |
 |---|---|---|
-| Letters of the text screen (`web/font.bin`): [Shinonome font](http://openlab.ring.gr.jp/efont/) of the Electronic Font Open Laboratory. Backslash, tilde and frames were drawn for this project | in the repository | public domain, as far as the law allows |
+| Letters of the text screen (`emulator/src/font.bin`, a part of `web/emu.wasm`): [Spleen](https://github.com/fcambus/spleen) by Frederic Cambus. Three letters that it does not have were drawn for this project | in the repository | BSD-2-Clause: [licenses/SPLEEN-LICENSE.txt](licenses/SPLEEN-LICENSE.txt) |
 | [Pyxel](https://github.com/kitao/pyxel) 3.0.8 by Takashi Kitao, with [Pyodide](https://github.com/pyodide/pyodide) | loaded by the page from kitao.dev | MIT, MPL-2.0 |
 
 ## Used for tests only, not included
@@ -27,6 +27,8 @@ No lawyer has seen this. This product uses DOS/32 Advanced DOS Extender technolo
 | [SingleStepTests/80386](https://github.com/SingleStepTests/80386) by Daniel Balsom, recorded from a real 386 | MIT, the data public domain |
 | [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles | BSD-3-Clause |
 | Freedoom 0.12.1, as "a WAD of one's own" | BSD-3-Clause |
+| The shareware `DOOM1.WAD` 1.9 of id Software, from the Ubuntu package `doom-wad-shareware`, which holds the words of John Carmack that it is freely distributable | its own license |
+| Other versions of FastDoom 1.3.0 (GPL-2.0), small games by Oscar Toledo G., and the demo of Little Game Engine by mills32: [CHECKED.md](CHECKED.md) | as their authors say |
 | DOSBox, to see that FastDoom runs with Freedoom. No code of it is in here | GPL-2.0 |
 
 ## Names

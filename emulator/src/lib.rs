@@ -9,6 +9,7 @@ pub mod sound;
 pub mod step;
 pub mod step0f;
 pub mod step2;
+pub mod vga;
 pub mod wasm_api;
 
 pub use machine::Machine;

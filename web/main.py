@@ -17,9 +17,9 @@ for name, code in dict(HOME=0x47, UP=0x48, PAGEUP=0x49, LEFT=0x4B, RIGHT=0x4D, E
 # A gamepad plays: move, fire, open, run, and Enter, Escape for the menu
 PAD = {"DPAD_UP": (0xE0, 0x48), "DPAD_DOWN": (0xE0, 0x50), "DPAD_LEFT": (0xE0, 0x4B), "DPAD_RIGHT": (0xE0, 0x4D), "A": (0x1D,), "B": (0x39,), "X": (0x1C,), "Y": (0x2A,), "START": (0x1C,), "BACK": (0x01,)}
 KEYS.update({getattr(pyxel, "GAMEPAD1_BUTTON_" + name): code for name, code in PAD.items()})
-# While a game is on the screen these do a second thing: W A S D move, F and the mouse button fire, E opens.
+# While DOOM is played these do a second thing: W A S D move, F fires, E opens. The mouse goes from the page to the PC directly.
 # Ctrl with an arrow key belongs to the system on a Mac, and Ctrl with W closes the tab elsewhere
-GAME = {pyxel.KEY_W: (0xE0, 0x48), pyxel.KEY_S: (0xE0, 0x50), pyxel.KEY_A: (0x33,), pyxel.KEY_D: (0x34,), pyxel.KEY_F: (0x1D,), pyxel.KEY_E: (0x39,), pyxel.MOUSE_BUTTON_LEFT: (0x1D,)}
+GAME = {pyxel.KEY_W: (0xE0, 0x48), pyxel.KEY_S: (0xE0, 0x50), pyxel.KEY_A: (0x33,), pyxel.KEY_D: (0x34,), pyxel.KEY_F: (0x1D,), pyxel.KEY_E: (0x39,)}
 WORDS = {getattr(pyxel, "KEY_" + c) for c in "YUIOPHJKLNM"}  # a letter of the right hand begins a word, and for two seconds letters are only letters
 
 

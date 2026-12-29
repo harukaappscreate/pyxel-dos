@@ -23,7 +23,8 @@ impl Machine {
                 if self.speaker_gate { v |= 2; }
                 if self.pit[2].out { v |= 0x20; }
                 // refresh toggle bit
-                if (self.time_ms / 15) & 1 == 1 { v |= 0x10; }
+                self.refresh = !self.refresh;
+                if self.refresh { v |= 0x10; }
                 v
             }
             0x64 => {
@@ -61,9 +62,13 @@ impl Machine {
             0x3DA | 0x3BA => {
                 self.attr_flip = false;
                 self.retrace_counter = self.retrace_counter.wrapping_add(1);
-                // bit3 vertical retrace, bit0 display enable (not blanking)
-                let phase = self.retrace_counter % 100;
-                if phase < 8 { 0x09 } else { 0x01 }
+                // Bit 3: the beam goes back to the top, 70 times in a second (60 with 480 lines). Bit 0: no picture at the moment.
+                // The clock moves in steps, so that a new picture is shown to a program for some readings at least
+                let frame = if self.misc_out & 0xC0 == 0xC0 { 16_667 } else { 14_268 };
+                if self.time_us / frame != self.retrace_frame { self.retrace_frame = self.time_us / frame; self.retrace_left = 12; }
+                let back = self.retrace_left > 0 || self.time_us % frame < 600;
+                self.retrace_left = self.retrace_left.saturating_sub(1);
+                if back { 0x09 } else { (self.retrace_counter >> 1 & 1) as u8 }
             }
             0x1F0 => self.ata_read_data(),
             0x1F1 => self.ata.error,
@@ -121,7 +126,7 @@ impl Machine {
                 self.seq[(self.seq_idx & 0x1F) as usize] = v;
                 // sequencer memory mode chain-4 bit
                 if self.seq_idx == 4 {
-                    if v & 0x08 != 0 { self.vga_mode13 = true; self.vga_text = false; }
+                    self.vga_mode13 = v & 0x08 != 0 && self.gc[6] & 1 != 0;
                 }
             }
             0x3C6 => self.dac_mask = v,
@@ -135,15 +140,14 @@ impl Machine {
             0x3CE => self.gc_idx = v,
             0x3CF => {
                 self.gc[(self.gc_idx & 0x0F) as usize] = v;
-                if self.gc_idx == 6 {
-                    // memory map select: 01 = A0000 64K graphics
-                    let map = (v >> 2) & 3;
-                    if map == 1 && self.seq[4] & 0x08 != 0 { self.vga_mode13 = true; }
-                    if map == 3 { self.vga_text = true; self.vga_mode13 = false; }
-                }
+                if self.gc_idx == 6 { self.vga_text = v & 1 == 0; self.vga_mode13 = v & 1 != 0 && self.seq[4] & 0x08 != 0; }
             }
             0x3D4 | 0x3B4 => self.crtc_idx = v,
-            0x3D5 | 0x3B5 => self.crtc[(self.crtc_idx & 0x3F) as usize] = v,
+            0x3D5 | 0x3B5 => {
+                let i = (self.crtc_idx & 0x3F) as usize;
+                if i < 8 && self.crtc[0x11] & 0x80 != 0 { if i == 7 { self.crtc[7] = self.crtc[7] & !0x10 | v & 0x10; } } else { self.crtc[i] = v; } // the first eight can be locked
+            }
+            0x3D9 => if matches!(self.ram[0x449], 4..=6) { self.cga_colours(v); },
             0x1F0 => self.ata_write_data(v),
             0x1F1 => self.ata.features = v,
             0x1F2 => self.ata.count = v as u16,

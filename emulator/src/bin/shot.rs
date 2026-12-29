@@ -12,5 +12,5 @@ fn main() {
     println!("{:.1} MIPS, {:.1} s of sound, mode {:02x}", done as f64 / 1e6 / t0.elapsed().as_secs_f64(), snd.len() as f64 / 49716., m.ram[0x449]);
     std::fs::write(format!("{}.raw", a[4]), snd.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
     if m.vga_mode13 { let mut o = b"P6 320 200 255\n".to_vec(); for i in 0..64000 { let c = m.dac_pal[m.vga_mem[i] as usize]; for x in c { o.push(x << 2 | x >> 4); } } std::fs::write(format!("{}.ppm", a[4]), o).unwrap(); }
-    for r in 0..25 { let s: String = (0..80).map(|c| { let b = m.vga_mem[0x20000 + m.video_page as usize * 4096 + (r * 80 + c) * 2]; if b > 31 && b < 127 { b as char } else { ' ' } }).collect(); if !s.trim().is_empty() { println!("{}", s.trim_end()); } }
+    for r in 0..25 { let s: String = (0..80).map(|c| { let b = m.vga_mem[0x40000 + m.video_page as usize * 4096 + (r * 80 + c) * 2]; if b > 31 && b < 127 { b as char } else { ' ' } }).collect(); if !s.trim().is_empty() { println!("{}", s.trim_end()); } }
 }

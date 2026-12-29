@@ -28,6 +28,7 @@
       #status.trouble { color: #ffb0bc; }
       #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: center; }
       #speed { min-width: 60px; }
+      .telling #speed { display: block !important; color: #fff; }
       #bar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
       #pyxel-error-overlay { max-height: 45%; overflow: auto; }
       #over { display: none; position: fixed; inset: 0; z-index: 2; border: 6px dashed #a9c1ff; box-sizing: border-box; background: rgb(32 34 36 / .6); color: #fff; font-size: 24px; align-items: center; justify-content: center; pointer-events: none; }
@@ -35,16 +36,14 @@
       html[lang="en"] .ja, html[lang="ja"] .en { display: none; }
       @media (max-height: 720px) { #about h1, #about .what { display: none; } #about { font-size: 13px; padding: 4px 12px; } }
       @media (max-width: 980px) { #bar .hint { display: none; } }
+      #bar.telling .hint { display: none; }
       @media (max-width: 560px) { #bar { gap: 4px; padding: 8px 4px; } #bar button, #bar .button { padding: 0 6px; font-size: 12px; } #speed { display: none; } }
     </style>
     <script>
       const pyxelStarted = () => Boolean(window.pyxelContext?.initialized);
       window.pyxelMissing = location.protocol === "file:" ? "file" : null;
-      // A WAD of your own: web/emu.js puts it on the disk in memory. It is not sent anywhere
-      async function take(files) {
-        const file = files[0];
-        if (file) window.pyxelDosTold = { ok: "wadOk", kind: "wadKind", size: "wadSize", wait: "wadWait" }[window.pyxelDos.dropWad(await file.arrayBuffer(), file.name)];
-      }
+      // Files of your own: web/emu.js puts them on disks in memory. They are not sent anywhere
+      async function take(files) { if (files.length) window.pyxelDosTold = await window.pyxelDos.drop([...files]); }
       let inside = 0;
       const over = (on) => document.getElementById("over")?.classList.toggle("on", on);
       for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
@@ -60,6 +59,7 @@
       }
       window.addEventListener("unhandledrejection", () => { if (!pyxelStarted()) window.pyxelMissing ??= "net"; });
     </script>
+    <script src="web/drive.js"></script>
     <script src="web/emu.js"></script>
     <script src="https://kitao.dev/pyxel/3.0.8/pyxel.js" onerror="window.pyxelMissing ??= 'net'"></script>
   </head>
@@ -71,11 +71,11 @@
       <p id="status" role="status"></p>
       <p class="what en">
         MS-DOS 4.00 starts on a PC with a 386, written from scratch, and its screen and keys are a Pyxel app.
-        When you see <strong>C:\&gt;</strong>, type <strong>DOOM</strong> and press Enter: FastDoom begins with the free levels of Freedoom. Sound comes with the start.
+        When you see <strong>C:\&gt;</strong>, type <strong>DOOM</strong> and press Enter: FastDoom begins with the free levels of Freedoom. A ZIP of another DOS program, dropped here, goes to drive D:. Sound comes with the start.
       </p>
       <p class="what ja">
         ゼロから書いた 386 のパソコンで MS-DOS 4.00 が起動し、画面とキーは Pyxel のアプリです。
-        <strong>C:\&gt;</strong> が出たら、<strong>DOOM</strong> と打って Enter を押してください。FastDoom で、フリーのゲーム Freedoom が始まります。音が出ます。
+        <strong>C:\&gt;</strong> が出たら、<strong>DOOM</strong> と打って Enter を押してください。FastDoom で、フリーのゲーム Freedoom が始まります。ほかの DOS ソフトの ZIP をここにドロップすると、D ドライブに入ります。音が出ます。
       </p>
       <p class="en">
         <strong>Unofficial hobby project</strong>, not connected with or endorsed by Microsoft, id Software, FastDoom, Freedoom or Pyxel. No warranty.
@@ -93,24 +93,24 @@
       <button type="button" id="typeit">DOOM ⏎</button>
       <button type="button" id="reset"></button>
       <button type="button" id="quiet"></button>
-      <input type="file" id="file" accept=".wad,.WAD" />
-      <label for="file" class="button"><span class="en">Your WAD</span><span class="ja">自分の WAD</span></label>
+      <input type="file" id="file" multiple />
+      <label for="file" class="button"><span class="en">ZIP / WAD</span><span class="ja">ZIP・WAD</span></label>
       <button type="button" id="language" lang="ja">日本語</button>
     </div>
-    <div id="over"><span class="en">Drop your own WAD here. It stays on this device.</span><span class="ja">自分の WAD をここにドロップ。この端末の外へは送りません。</span></div>
+    <div id="over"><span class="en">Drop a ZIP of a DOS program or a WAD here. It stays on this device.</span><span class="ja">DOS ソフトの ZIP か WAD をここにドロップ。この端末の外へは送りません。</span></div>
     <script>
       const $ = (id) => document.getElementById(id);
       const TEXT = {
         en: {
           other: "日本語", reset: "Reset", quiet: "Sound off", loud: "Sound on",
-          wadOk: "Your WAD is on the disk. Type DOOM.", wadKind: "This is not an IWAD.", wadSize: "This WAD is larger than the place on the disk (29 MB).", wadWait: "Start it first.", loading: "Loading…", slow: "Still loading. This takes a while on a slow connection.",
+          wadOk: "Your WAD is on the disk. Type DOOM.", wadKind: "This is not an IWAD.", wadSize: "This WAD is larger than the place on the disk (29 MB).", wait: "Start it first.", zipOk: "Your files are on drive D:. Type the name of a program.", zip: "This ZIP cannot be read.", old: "This ZIP is packed in a way of the first years. Pack it again.", locked: "This ZIP has a password.", zipSize: "This is too much for the drive (200 MB, 500 files side by side).", loading: "Loading…", slow: "Still loading. This takes a while on a slow connection.",
           ready: "Ready. Click to start.", tap: "Ready. Tap to start.",
           net: "Something could not be loaded. Check the connection and reload the page.",
           file: "Open this page through a web server, not as a file: python -m http.server",
         },
         ja: {
           other: "English", reset: "リセット", quiet: "音を消す", loud: "音を出す",
-          wadOk: "WAD をディスクに入れました。DOOM と打ってください。", wadKind: "IWAD ではありません。", wadSize: "ディスクの場所（29 MB）に入りません。", wadWait: "先に始めてください。", loading: "読み込んでいます…", slow: "まだ読み込んでいます。通信が遅いと、しばらくかかります。",
+          wadOk: "WAD をディスクに入れました。DOOM と打ってください。", wadKind: "IWAD ではありません。", wadSize: "ディスクの場所（29 MB）に入りません。", wait: "先に始めてください。", zipOk: "D ドライブに入れました。プログラムの名前を打ってください。", zip: "この ZIP は読めません。", old: "この ZIP は、とても古い圧縮のしかたです。圧縮し直してください。", locked: "この ZIP にはパスワードがついています。", zipSize: "大きすぎて D ドライブに入りません（200 MB、横に 500 個まで）。", loading: "読み込んでいます…", slow: "まだ読み込んでいます。通信が遅いと、しばらくかかります。",
           ready: "準備ができました。クリックで始まります。", tap: "準備ができました。画面をさわると始まります。",
           net: "読み込めない物がありました。通信を確かめて、ページを開き直してください。",
           file: "ファイルとして開くと動きません。python -m http.server のような、ウェブサーバーから開いてください。",
@@ -151,6 +151,7 @@
       setInterval(() => {
         const d = window.pyxelDos, told = window.pyxelDosTold && TEXT[document.documentElement.lang][window.pyxelDosTold];
         $("speed").textContent = told || (d.mips ? d.mips.toFixed(0) + " MIPS" : "");
+        $("bar").classList.toggle("telling", Boolean(told));
         if (told) setTimeout(() => { window.pyxelDosTold = null; }, 6000);
       }, 1000);
       $("file").addEventListener("change", (e) => { take([...e.target.files]); e.target.value = ""; e.target.blur(); });

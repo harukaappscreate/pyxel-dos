@@ -45,8 +45,10 @@ pub extern "C" fn emu_run(max_instr: u32) -> u32 {
                 m.reboot_requested = false;
                 let disk = std::mem::take(&mut m.disk);
                 let floppy = std::mem::take(&mut m.floppy);
+                let disk2 = std::mem::take(&mut m.disk2);
                 *m = Machine::new();
                 m.disk = disk;
+                m.disk2 = disk2;
                 m.floppy = floppy;
             }
             if done % 8192 == 0 {
@@ -73,8 +75,10 @@ pub extern "C" fn emu_run_timed(max_instr: u32, elapsed_us: u32) -> u32 {
                 m.reboot_requested = false;
                 let disk = std::mem::take(&mut m.disk);
                 let floppy = std::mem::take(&mut m.floppy);
+                let disk2 = std::mem::take(&mut m.disk2);
                 *m = Machine::new();
                 m.disk = disk;
+                m.disk2 = disk2;
                 m.floppy = floppy;
             }
             if done % 8192 == 0 { m.tick(us_per_slice); }
@@ -86,26 +90,36 @@ pub extern "C" fn emu_run_timed(max_instr: u32, elapsed_us: u32) -> u32 {
 pub extern "C" fn emu_key(scancode: u8) {
     with(|m| m.push_scancode(scancode));
 }
-/// The mouse moved: steps to the right and down.
+/// The mouse moved: steps for programs that count them, and ten-thousandths of the width and height of the picture for the arrow
 #[no_mangle]
-pub extern "C" fn emu_mouse(right: i32, down: i32) {
-    with(|m| m.mouse = [m.mouse[0].saturating_add(right), m.mouse[1].saturating_add(down)]);
+pub extern "C" fn emu_mouse(right: i32, down: i32, x: i32, y: i32) {
+    with(|m| { let h = m.mouse_height(); m.mouse.step(right, down, x * 640, y * h); });
+}
+/// Buttons that are down: 1 the left, 2 the right
+#[no_mangle]
+pub extern "C" fn emu_buttons(now: u32) { with(|m| m.mouse.press(now)); }
+/// What the page has to know: 1 graphics, 2 a game played with W A S D runs, 4 a program uses the mouse
+#[no_mangle]
+pub extern "C" fn emu_state() -> u32 { with(|m| !m.vga_text as u32 | (m.play_keys as u32) << 1 | (m.mouse.asked as u32) << 2) }
+/// The second hard disk, D:
+#[no_mangle]
+pub extern "C" fn emu_load_disk2(ptr: *const u8, len: usize) {
+    let data = unsafe { std::slice::from_raw_parts(ptr, len) }.to_vec();
+    with(|m| m.disk2 = data);
 }
 #[no_mangle]
 pub extern "C" fn emu_video_mode() -> u8 {
     with(|m| m.ram[0x449])
 }
+/// Draws the screen, one byte for each dot, into 800 x 480 bytes. Returns the width and, above it, the height
+#[no_mangle]
+pub extern "C" fn emu_picture(ptr: *mut u8) -> u32 {
+    with(|m| { let (w, h) = m.vga_picture(unsafe { std::slice::from_raw_parts_mut(ptr, 800 * 480) }); w as u32 | (h as u32) << 16 })
+}
+/// The 64000 bytes of the mode with 320 x 200 dots and 256 colours
 #[no_mangle]
 pub extern "C" fn emu_framebuffer(ptr: *mut u8) {
-    with(|m| {
-        let out = unsafe { std::slice::from_raw_parts_mut(ptr, 320 * 200) };
-        if m.vga_mode13 {
-            out.copy_from_slice(&m.vga_mem[..320 * 200]);
-        } else {
-            // text mode rendered by caller from emu_text(); fill zeros
-            for b in out.iter_mut() { *b = 0; }
-        }
-    })
+    with(|m| unsafe { std::slice::from_raw_parts_mut(ptr, 320 * 200) }.copy_from_slice(&m.vga_mem[..320 * 200]))
 }
 #[no_mangle]
 pub extern "C" fn emu_palette(ptr: *mut u8) {
@@ -123,10 +137,8 @@ pub extern "C" fn emu_palette(ptr: *mut u8) {
 pub extern "C" fn emu_text(ptr: *mut u8) -> u32 {
     with(|m| {
         let out = unsafe { std::slice::from_raw_parts_mut(ptr, 80 * 25 * 2) };
-        let page_off = m.video_page as usize * 0x1000;
-        for i in 0..80 * 25 * 2 {
-            out[i] = m.vga_mem[0x20000 + page_off + i];
-        }
+        let start = ((m.crtc[0x0C] as usize) << 8 | m.crtc[0x0D] as usize) * 2;
+        for (i, o) in out.iter_mut().enumerate() { *o = m.vga_mem[crate::vga::TEXT + (start + i & 0x7FFF)]; }
         (m.text_cursor.0 as u32) | ((m.text_cursor.1 as u32) << 8)
     })
 }

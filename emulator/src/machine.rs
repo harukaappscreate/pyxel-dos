@@ -40,11 +40,38 @@ pub struct PitCh {
     pub frac: u32,
 }
 
+/// What the mouse driver (INT 33h in bios.rs) keeps
+#[derive(Default)]
+pub struct Mouse {
+    pub moved: [i32; 2],  // steps since a program last asked, right and down
+    pub x: i32, pub y: i32, pub rest: [i32; 2], pub min: [i32; 2], pub max: [i32; 2],
+    pub buttons: u32, pub clicks: [[u32; 3]; 4], // left and right: down, up
+    pub shown: i32,       // below 0: no arrow
+    pub asked: bool,      // a program uses the mouse
+}
+impl Mouse {
+    pub fn stay(&mut self) { self.x = self.x.clamp(self.min[0], self.max[0]); self.y = self.y.clamp(self.min[1], self.max[1]); }
+    pub fn step(&mut self, right: i32, down: i32, x: i32, y: i32) {
+        self.rest = [self.rest[0] + x, self.rest[1] + y];
+        self.x += self.rest[0] / 10_000; self.y += self.rest[1] / 10_000;
+        self.rest = self.rest.map(|v| v % 10_000);
+        self.stay();
+        self.moved = [self.moved[0].saturating_add(right), self.moved[1].saturating_add(down)];
+    }
+    pub fn press(&mut self, now: u32) {
+        for i in 0..2 {
+            let (was, is) = (self.buttons >> i & 1, now >> i & 1);
+            if was != is { let c = &mut self.clicks[i + if is == 1 { 0 } else { 2 }]; *c = [c[0] + 1, self.x as u32, self.y as u32]; }
+        }
+        self.buttons = now;
+    }
+}
+
 pub struct Machine {
     pub cpu: Cpu,
     pub ram: Vec<u8>,
     pub rom: Vec<u8>,       // 64KB BIOS at F0000
-    pub vga_mem: Vec<u8>,   // 256KB, 4 planes of 64KB
+    pub vga_mem: Vec<u8>,   // 4 planes of 64 KB, then 32 KB of text, see vga.rs
     pub disk: Vec<u8>,      // hard disk image (also used for INT 13h)
     pub floppy: Vec<u8>,
     // VGA registers
@@ -59,7 +86,7 @@ pub struct Machine {
     pub attr: [u8; 32], pub attr_idx: u8, pub attr_flip: bool,
     pub misc_out: u8,
     pub vga_latch: [u8; 4],
-    pub retrace_counter: u32,
+    pub retrace_counter: u32, pub retrace_frame: u64, pub retrace_left: u32, pub refresh: bool,
     // devices
     pub pic_m: Pic, pub pic_s: Pic,
     pub pit: [PitCh; 3],
@@ -84,7 +111,10 @@ pub struct Machine {
     pub key_buffer_head: u16, // BIOS data area managed in RAM directly
     pub shifted_keys: u8,
     pub extended_shift: u8,
-    pub mouse: [i32; 2], // how far the mouse has moved since a program last asked, right and down
+    pub mouse: Mouse,
+    pub play_keys: bool,  // a game runs that wants W A S D, see KEYS.COM
+    pub spin: bool, pub wait_until: Option<u64>,
+    pub disk2: Vec<u8>, pub no_disk: Vec<u8>,
     pub reboot_requested: bool,
     pub disk_dirty: bool,
     pub user_wad: Option<Vec<u8>>,
@@ -112,13 +142,13 @@ impl Machine {
             cpu: Cpu::new(),
             ram: vec![0; RAM_SIZE],
             rom: vec![0xFF; 0x10000],
-            vga_mem: vec![0; 0x40000],
+            vga_mem: vec![0; 0x48000],
             disk: Vec::new(), floppy: Vec::new(),
             vga_mode13: false, vga_text: true,
             dac_pal: [[0; 3]; 256], dac_write_idx: 0, dac_read_idx: 0, dac_sub: 0,
             dac_mask: 0xFF, seq: [0; 32], seq_idx: 0, gc: [0; 16], gc_idx: 0,
             crtc: [0; 64], crtc_idx: 0, attr: [0; 32], attr_idx: 0, attr_flip: false,
-            misc_out: 0x63, vga_latch: [0; 4], retrace_counter: 0,
+            misc_out: 0x63, vga_latch: [0; 4], retrace_counter: 0, retrace_frame: 0, retrace_left: 0, refresh: false,
             pic_m: Pic { imr: 0xFF, base: 8, ..Default::default() },
             pic_s: Pic { imr: 0xFF, base: 0x70, ..Default::default() },
             pit: [PitCh::default(), PitCh::default(), PitCh::default()],
@@ -128,7 +158,7 @@ impl Machine {
             speaker_gate: false, speaker_freq: 0, time_ms: 0, time_us: 0, pit0_hz_acc: 0,
             bios_tick: 0, ata: Ata::default(), last_bios_service: 0,
             debug_log: Vec::new(), text_cursor: (0, 0), video_page: 0,
-            key_buffer_head: 0, shifted_keys: 0, extended_shift: 0, mouse: [0; 2],
+            key_buffer_head: 0, shifted_keys: 0, extended_shift: 0, mouse: Default::default(), play_keys: false, spin: false, wait_until: None, disk2: Vec::new(), no_disk: Vec::new(),
             reboot_requested: false, disk_dirty: false, user_wad: None, sound: crate::sound::Sound::new(), pit_frac: 0, code_tag: 0, code_base: 0, tlb: [(u32::MAX, 0, 0); 256],
         };
         m.pit[0].gate = true; m.pit[1].gate = true; m.pit[2].gate = false;
@@ -247,70 +277,6 @@ impl Machine {
     pub fn ram_read(&self, addr: u32) -> u8 { self.ram.get(addr as usize).copied().unwrap_or(0xFF) }
     pub fn ram_write(&mut self, addr: u32, v: u8) {
         if (addr as usize) < self.ram.len() { self.ram[addr as usize] = v; }
-    }
-
-    fn vga_read(&mut self, a: u32) -> u8 {
-        if self.vga_mode13 {
-            // chain-4: linear 320x200 at A0000
-            let off = (a - 0xA0000) as usize;
-            if off < 0x10000 { return self.vga_mem[off]; }
-            return 0xFF;
-        }
-        if a >= 0xB8000 {
-            // text memory stored in plane 0/1 interleaved as bytes
-            let off = (a - 0xB8000) as usize;
-            if off < 0x8000 { return self.vga_mem[0x20000 + off]; }
-            return 0xFF;
-        }
-        // planar read (mode 12h etc.): read map select gc[4]
-        let plane = (self.gc[4] & 3) as usize;
-        let off = (a - 0xA0000) as usize & 0xFFFF;
-        for p in 0..4 { self.vga_latch[p] = self.vga_mem[p * 0x10000 + off]; }
-        self.vga_mem[plane * 0x10000 + off]
-    }
-    fn vga_write(&mut self, a: u32, v: u8) {
-        if self.vga_mode13 {
-            let off = (a - 0xA0000) as usize;
-            if off < 0x10000 { self.vga_mem[off] = v; }
-            return;
-        }
-        if a >= 0xB8000 {
-            let off = (a - 0xB8000) as usize;
-            if off < 0x8000 { self.vga_mem[0x20000 + off] = v; }
-            return;
-        }
-        let off = (a - 0xA0000) as usize & 0xFFFF;
-        for p in 0..4 { self.vga_latch[p] = self.vga_mem[p * 0x10000 + off]; }
-        let map_mask = self.seq[2] & 0x0F;
-        let write_mode = self.gc[5] & 3;
-        let bit_mask = self.gc[8];
-        let set_reset = self.gc[0];
-        let enable_sr = self.gc[1];
-        for p in 0..4 {
-            if map_mask & (1 << p) == 0 { continue; }
-            let mut val = match write_mode {
-                0 => {
-                    let mut x = v;
-                    if enable_sr & (1 << p) != 0 {
-                        x = if set_reset & (1 << p) != 0 { 0xFF } else { 0x00 };
-                    }
-                    x
-                }
-                1 => self.vga_latch[p],
-                2 => if v & (1 << p) != 0 { 0xFF } else { 0x00 },
-                _ => {
-                    let x = if set_reset & (1 << p) != 0 { 0xFF } else { 0x00 };
-                    x
-                }
-            };
-            if write_mode != 1 {
-                let rot = self.gc[3] & 7;
-                if write_mode == 0 && rot != 0 { val = val.rotate_right(rot as u32); }
-                let bm = if write_mode == 3 { bit_mask & v } else { bit_mask };
-                val = (val & bm) | (self.vga_latch[p] & !bm);
-            }
-            self.vga_mem[p * 0x10000 + off] = val;
-        }
     }
 
     pub fn raise_irq(&mut self, irq: u8) {

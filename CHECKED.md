@@ -13,6 +13,12 @@ Checked on 2026-12-29 on Linux: with programs of the emulator itself, in Node.js
 | Mouse (2026-12-30) | in Node.js: 2048 steps to the right, four times (`emu_mouse`). In Chrome for Linux: a click takes the mouse, moves to the right and to the left, giving it back | four times is one full turn and the first picture again; in Chrome the view follows, and the menu opens once when the mouse is given back |
 | A WAD of your own (2026-12-30) | Freedoom 0.13.0 Phase 2, the form of DOOM II, in Node.js and by the button of the page in Chrome; Phase 1 with levels left out, so that it has the form of the shareware and of the registered DOOM, in Node.js; the shareware `DOOM1.WAD` 1.9 of the original DOOM (not included here), in Node.js at 20, 40 and 60 million instructions in a second and in Chrome, also put in while another game was running | all of them start and show their first level. Before that day the form of DOOM II did not start, because the game goes by the name of the file; the page now gives the name that fits |
 | Texts of the game (2026-12-30) | `TEXT` and `LEVELS` of FastDoom were missing on the disk and are there now | the questions of the game are to be read |
+| ZIP and drive D: (2026-12-30) | `node tests/drive_test.mjs`: a ZIP with two programs, a folder and long names; and in Chrome a ZIP with the EGA version of FastDoom, put on the page while the PC was running | the list of the files, starting, writing a file and the graphics work |
+| Other programs, each from drive D: in Node.js (2026-12-30). **None of them is included here** | FastDoom 1.3.0 in versions for other screens, with the shareware `DOOM1.WAD`: `FDOOM` `FDOOMX` `FDOOMH` (256 colours in planes), `FDOOMEGA`, `FDOOMCGA` `FDOOM400` `FDOOMPCP` (4 colours), `FDOOMBWC` `FDOOMCVB` (2 colours), `FDOOMT1` `FDOOMT12` `FDOOMT25` `FDOOMT43` `FDOOMT50` (letters) | these 14 show the first level |
+| | the same: `FDOOMC16`, `FDOOMCAH` | the picture fills only the upper half. They are made for a real CGA, whose registers a VGA does not have |
+| | the same: `FDOOMCDA`, `FDOOMVBR`, `FDOOM512` | no picture: they want a second screen, VESA, or one of two models of the CGA |
+| | [invaders, fbird, pillman, bricks](https://github.com/nanochess) and [bootRogue](https://github.com/nanochess/bootRogue) by Oscar Toledo G. | they start; one screen of each was looked at |
+| | [Little Game Engine](https://github.com/mills32/Little-Game-Engine-for-VGA) by mills32, its demo with 256 and with 16 colours, AdLib; in Chrome as a ZIP, too | the title, the menu and the first level with its scrolling map |
 | Instructions of the 386 | [SingleStepTests/80386](https://github.com/SingleStepTests/80386), recorded from a real 386 in real mode, with 16-bit and 32-bit operands and addresses (`emulator/src/bin/sst.rs`) | 913,441 tests, 822 with a difference. 313 of them are IN and INS, which read the devices of this PC, 493 only have 0 instead of 10000h as the next address behind the end of a segment, and 16 are rare cases of IDIV, AAM 0, REP MOVS, REP STOS and CALL. The tests found mistakes in DAA, DAS, AAA, AAS, BT, BTS, BTR, BTC, SHLD, SHRD, POP, ENTER, LEAVE and IRET, which are corrected |
 | Protected mode, paging | `emulator/tests/cpu_tests.rs`, and the game itself, which runs in protected mode | 11 tests passed |
 | Making the emulator faster | 500 million instructions before and after: all of the memory and the registers compared every 25 million (`emulator/src/bin/bench.rs`) | the same; about 2.5 times as fast |
@@ -25,9 +31,9 @@ Checked on 2026-12-29 on Linux: with programs of the emulator itself, in Node.js
 
 ## Not checked
 
-- A computer other than the one above, other browsers, phones, a gamepad. How fast it is on an ordinary computer was not measured
+- An ordinary computer: on one of them DOOM was played by hand before drive D: was added, nothing was measured. Other browsers, phones, a gamepad.
 - A real PC. Nothing here was compared with one, except by the recorded tests
 - The data of the original DOOM other than the shareware version, DOOM II among them
 - 845,259 of the recorded tests were left out: exceptions by segment limits and LOCK prefixes, which this emulator does not look at, and places in memory that are not plain memory in a PC
 - Saved games, playing for a long time, playing over a network
-- Other DOS programs
+- Any commercial game or program for DOS
